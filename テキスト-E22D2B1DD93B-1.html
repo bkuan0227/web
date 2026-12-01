@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>萬世史詩・二十八律歷史沙盒引擎</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0d0f14',
+            ink: '#141821',
+            inkLight: '#1c222e',
+            gold: '#d4af37',
+            goldDim: '#9e8023',
+            parchment: '#ece4d0',
+            parchmentDim: '#b8ae96',
+            cinnabar: '#c83e37',
+            celadon: '#5c9e8f',
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0d0f14;
+      color: #ece4d0;
+      font-family: 'Noto Serif TC', serif;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.05) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(92, 158, 143, 0.05) 0%, transparent 45%);
+    }
+
+    /* 自訂典藏捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0f14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #383224;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4af37;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+    }
+    .gold-border-strong {
+      border: 1px solid rgba(212, 175, 55, 0.6);
+    }
+    .seal-stamp {
+      border: 1.5px solid #c83e37;
+      color: #c83e37;
+      background: rgba(200, 62, 55, 0.1);
+      box-shadow: inset 0 0 6px rgba(200, 62, 55, 0.25);
+    }
+    .narrative-text p {
+      margin-bottom: 0.9rem;
+      line-height: 1.9;
+      text-align: justify;
+    }
+    @keyframes fadeInSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-entry {
+      animation: fadeInSlide 0.45s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold selection:text-obsidian">
+
+  <!-- 頂部典藏導航列 -->
+  <header class="bg-ink/95 border-b border-gold/30 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="seal-stamp px-2 py-0.5 rounded text-xs font-bold tracking-widest select-none">
+          二十八律
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-black tracking-wider text-gold flex items-center gap-2">
+            萬世史詩・二十八律歷史沙盒引擎
+            <span class="hidden md:inline-block text-xs font-normal text-parchmentDim border-l border-gold/30 pl-2">
+              典藏視覺版・五萬回合跨千年完全體
+            </span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- 工具列按鈕 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button onclick="openModal('techModal')" class="px-2.5 py-1.5 rounded bg-inkLight hover:bg-gold/20 text-parchment border border-gold/30 text-xs sm:text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-compass-drafting text-celadon"></i>
+          <span>八階文明樹</span>
+        </button>
+        <button onclick="openModal('rulesModal')" class="px-2.5 py-1.5 rounded bg-inkLight hover:bg-gold/20 text-parchment border border-gold/30 text-xs sm:text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-scroll text-gold"></i>
+          <span>二十八律典籍</span>
+        </button>
+        <button onclick="openSaveModal()" class="px-2.5 py-1.5 rounded bg-inkLight hover:bg-gold/20 text-parchment border border-gold/30 text-xs sm:text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-jade text-celadon"></i>
+          <span>山河玉簡・存讀</span>
+        </button>
+        <button onclick="confirmNewGame()" class="px-2.5 py-1.5 rounded bg-cinnabar/20 hover:bg-cinnabar/35 text-parchment border border-cinnabar/50 text-xs sm:text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left text-cinnabar"></i>
+          <span class="hidden sm:inline">重開紀元</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域提示訊息條 (取代 alert) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-inkLight border border-gold text-parchment px-4 py-3 rounded-lg shadow-2xl transition-all">
+    <div class="flex items-start gap-2.5">
+      <i id="toastIcon" class="fa-solid fa-circle-info text-gold mt-0.5"></i>
+      <div class="text-sm leading-relaxed" id="toastMsg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 視圖一：開局創世卷軸（法則二十七） ==================== -->
+  <main id="creationView" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+    <div class="bg-ink/90 gold-border-strong rounded-xl p-5 sm:p-8 shadow-2xl">
+      <div class="border-b border-gold/30 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs tracking-[0.25em] text-gold uppercase mb-1">Law XXVII · Genesis Scroll</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-parchment tracking-wide">開局創世卷軸・命運鑄造</h2>
+          <p class="text-sm text-parchmentDim mt-1.5 leading-relaxed">
+            歡迎踏入《萬世史詩》。引擎將鎖定該朝代之貨幣、官制與後宮稱謂，演繹從布衣市井至跨星系聯邦的五萬回合長卷。
+          </p>
+        </div>
+        <!-- 一鍵經典開局預設 -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs text-gold font-semibold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>一鍵經典開局預設：</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="applyPreset('han_engineer')" class="px-2.5 py-1.5 text-xs rounded bg-inkLight hover:bg-gold/25 border border-gold/40 text-parchment text-left transition">
+              漢末工科魂穿布衣
+            </button>
+            <button type="button" onclick="applyPreset('sengoku_loop')" class="px-2.5 py-1.5 text-xs rounded bg-inkLight hover:bg-gold/25 border border-gold/40 text-parchment text-left transition">
+              戰國浪人時間循環
+            </button>
+            <button type="button" onclick="applyPreset('medieval_baron')" class="px-2.5 py-1.5 text-xs rounded bg-inkLight hover:bg-gold/25 border border-gold/40 text-parchment text-left transition">
+              中世紀落魄男爵
+            </button>
+            <button type="button" onclick="applyPreset('tang_scholar')" class="px-2.5 py-1.5 text-xs rounded bg-inkLight hover:bg-gold/25 border border-gold/40 text-parchment text-left transition">
+              盛唐文史書生
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form id="creationForm" onsubmit="startGame(event)" class="space-y-6">
+        <!-- 第一欄：時代與節奏模式 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-inkLight/70 p-4 rounded-lg gold-border">
+            <label class="block text-sm font-bold text-gold mb-2">
+              1. 歷史時代與制度鎖定（法則一、三）
+            </label>
+            <select id="eraSelect" onchange="handleEraChange()" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2.5 text-parchment text-sm focus:outline-none focus:border-gold">
+              <option value="三國亂世（漢末建安·貫錢/漢末官制/後宮漢制）">三國亂世（漢末建安｜貨幣：貫錢｜漢末官制）</option>
+              <option value="日本戰國（室町末期·貫文/守護大名國人制）">日本戰國（室町末期｜貨幣：貫文｜守護大名制）</option>
+              <option value="歐洲中世紀（封建盛期·第納爾/爵位領地制）">歐洲中世紀（封建盛期｜貨幣：第納爾｜封君封臣制）</option>
+              <option value="古印度列國（孔雀/笈多·金幣/種姓學派制）">古印度列國（古典盛期｜貨幣：金幣｜種姓學派制）</option>
+              <option value="大唐盛世（開元天寶·貫錢/三省六部科舉制）">大唐盛世（開元天寶｜貨幣：貫錢｜三省六部制）</option>
+              <option value="明末清初（崇禎風雲·白銀兩/內閣督撫制）">明末清初（崇禎風雲｜貨幣：白銀兩｜內閣督撫制）</option>
+              <option value="custom">自訂歷史時代 / 架空朝代...</option>
+            </select>
+            <input id="customEraInput" type="text" placeholder="請輸入自訂朝代與貨幣官制（如：春秋戰國·布幣/卿大夫制）" class="hidden mt-2.5 w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold" />
+          </div>
+
+          <div class="bg-inkLight/70 p-4 rounded-lg gold-border">
+            <label class="block text-sm font-bold text-gold mb-2">
+              2. 三大節奏模式（法則一）
+            </label>
+            <select id="modeSelect" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2.5 text-parchment text-sm focus:outline-none focus:border-gold">
+              <option value="標準成長模式">標準成長模式（布衣/浪人/小領主起步，自主演進）</option>
+              <option value="時間循環模式">時間循環模式（死亡或觸發時限重置回時間錨點，保留記憶與宿命心印）</option>
+              <option value="開局霸主／權臣模式">開局霸主／權臣模式（一方諸侯大名開局，直面內鬥、財政與變法阻力）</option>
+            </select>
+            <p class="text-xs text-parchmentDim mt-2">
+              註：系統將依所選模式自動調整初始生命精力上限與世局張力。
+            </p>
+          </div>
+        </div>
+
+        <!-- 第二欄：姓名、性別、身分與主修志向 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-inkLight/70 p-4 rounded-lg gold-border">
+          <div>
+            <label class="block text-xs font-bold text-gold mb-1.5">3. 姓名與字號</label>
+            <input id="charName" type="text" required value="沈默（字子淵）" placeholder="例：林昭（字子明）" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gold mb-1.5">性別與初始身分</label>
+            <input id="charIdentity" type="text" required value="男 · 穎川郡寒門匠戶子弟" placeholder="例：女 · 落魄世家旁支醫女" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gold mb-1.5">主修路線志向（法則十）</label>
+            <select id="charPath" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold">
+              <option value="格物工業">格物工業（水利煉鐵→八階星海科技）</option>
+              <option value="文史經世">文史經世（詩詞策論、書院講學、入仕拜相）</option>
+              <option value="兵法謀略">兵法謀略（練兵征伐、合縱連橫、開疆拓土）</option>
+              <option value="商賈巨富">商賈巨富（複式記帳、票號商幫、富可敵國）</option>
+              <option value="武道劍豪">武道劍豪（磨礪肉身凡胎極限、俠客將才）</option>
+              <option value="市井安居">市井安居（行醫教書、成家立業、穩度一生）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 第三欄：前身因果與前世底蘊 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-inkLight/70 p-4 rounded-lg gold-border">
+          <div>
+            <label class="block text-xs font-bold text-gold mb-1.5">4. 今生前身因果（家世羈絆 / 債務 / 恩怨，留白可自動生成）</label>
+            <textarea id="currentLifeBg" rows="2" placeholder="例：父輩為郡府鐵官老匠，因高爐炸膛背負官府三十貫賠償債務，家中有病弱幼妹待養。" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold">父輩為郡府鐵官老匠，因前歲水排損毀背負官府二十貫債務，家徒四壁，唯餘祖傳半間打鐵鋪與一本殘破《考工記》。</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gold mb-1.5">前世記憶底蘊 ＆ 特殊備註／金手指（法則二、五）</label>
+            <textarea id="pastLifeBg" rows="2" placeholder="例：前世為現代材料與機械工程師，通曉冶金化學與基礎醫學；攜帶「經世天工錄」殘卷（受限於當前人口與工具鏈）。" class="w-full bg-obsidian border border-gold/40 rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-gold">前世為現代冶金與機械工程師，熟稔高爐煉鋼、硝石提純與基礎防疫衛生學；腦海中烙印《經世天工圖譜》（受時代供應鏈與人口基數鎖限制）。</textarea>
+          </div>
+        </div>
+
+        <!-- 第四欄：8點自由資質分配器 -->
+        <div class="bg-inkLight/70 p-4 rounded-lg gold-border">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-sm font-bold text-gold">5. 自由資質分配（法則十四、二十七）</span>
+              <span class="text-xs text-parchmentDim ml-2">基礎各 1 點，凡胎上限 10 點（後續可透過苦讀、習武、行善動態突破）</span>
+            </div>
+            <div class="px-3 py-1 rounded-full bg-obsidian border border-gold/50 text-xs font-bold">
+              剩餘可分配點數：<span id="remainingPoints" class="text-gold text-base mx-1">0</span> 點
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- 體魄 -->
+            <div class="bg-obsidian/90 p-3 rounded-lg border border-gold/25 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-parchment">體魄 <span class="text-xs font-normal text-parchmentDim">筋骨氣血</span></div>
+                <div class="text-[11px] text-parchmentDim mt-0.5">影響搏殺、行軍、抗疫與壽元</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustStat('physique', -1)" class="w-7 h-7 rounded bg-inkLight hover:bg-cinnabar/30 border border-gold/30 text-parchment font-bold">-</button>
+                <span id="stat_physique" class="w-6 text-center font-bold text-gold text-lg">3</span>
+                <button type="button" onclick="adjustStat('physique', 1)" class="w-7 h-7 rounded bg-inkLight hover:bg-celadon/30 border border-gold/30 text-parchment font-bold">+</button>
+              </div>
+            </div>
+
+            <!-- 智識 -->
+            <div class="bg-obsidian/90 p-3 rounded-lg border border-gold/25 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-parchment">智識 <span class="text-xs font-normal text-parchmentDim">才學格物</span></div>
+                <div class="text-[11px] text-parchmentDim mt-0.5">影響科研、策論、外語學習速度</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustStat('intellect', -1)" class="w-7 h-7 rounded bg-inkLight hover:bg-cinnabar/30 border border-gold/30 text-parchment font-bold">-</button>
+                <span id="stat_intellect" class="w-6 text-center font-bold text-gold text-lg">5</span>
+                <button type="button" onclick="adjustStat('intellect', 1)" class="w-7 h-7 rounded bg-inkLight hover:bg-celadon/30 border border-gold/30 text-parchment font-bold">+</button>
+              </div>
+            </div>
+
+            <!-- 氣運 -->
+            <div class="bg-obsidian/90 p-3 rounded-lg border border-gold/25 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-parchment">氣運 <span class="text-xs font-normal text-parchmentDim">天命機緣</span></div>
+                <div class="text-[11px] text-parchmentDim mt-0.5">修正隨機變數正面奇遇權重</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustStat('luck', -1)" class="w-7 h-7 rounded bg-inkLight hover:bg-cinnabar/30 border border-gold/30 text-parchment font-bold">-</button>
+                <span id="stat_luck" class="w-6 text-center font-bold text-gold text-lg">2</span>
+                <button type="button" onclick="adjustStat('luck', 1)" class="w-7 h-7 rounded bg-inkLight hover:bg-celadon/30 border border-gold/30 text-parchment font-bold">+</button>
+              </div>
+            </div>
+
+            <!-- 魅力 -->
+            <div class="bg-obsidian/90 p-3 rounded-lg border border-gold/25 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-parchment">魅力 <span class="text-xs font-normal text-parchmentDim">風儀威望</span></div>
+                <div class="text-[11px] text-parchmentDim mt-0.5">影響紅顏傾心、招賢納士與外交</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustStat('charisma', -1)" class="w-7 h-7 rounded bg-inkLight hover:bg-cinnabar/30 border border-gold/30 text-parchment font-bold">-</button>
+                <span id="stat_charisma" class="w-6 text-center font-bold text-gold text-lg">2</span>
+                <button type="button" onclick="adjustStat('charisma', 1)" class="w-7 h-7 rounded bg-inkLight hover:bg-celadon/30 border border-gold/30 text-parchment font-bold">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 啟動按鈕 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+          <button type="button" onclick="openSaveModal()" class="w-full sm:w-auto px-5 py-3 rounded-lg bg-inkLight hover:bg-ink border border-gold/40 text-parchment text-sm transition">
+            <i class="fa-solid fa-file-import text-celadon mr-2"></i>匯入【山河玉簡】舊存檔
+          </button>
+          <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-lg bg-gradient-to-r from-goldDim via-gold to-goldDim text-obsidian font-black text-base tracking-widest shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-feather-pointed"></i>
+            <span>鑄造命格・開啟第一回合</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- ==================== 視圖二：雙欄沙盒主遊戲介面 ==================== -->
+  <div id="gameView" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-2.5 sm:px-5 py-3 sm:py-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- 左側主視窗：歷史敘事與行動台 (7欄) -->
+      <section class="lg:col-span-7 flex flex-col bg-ink/90 gold-border rounded-xl shadow-2xl overflow-hidden lg:h-[calc(100vh-84px)]">
+        <!-- 頂部時局狀態條 -->
+        <div class="bg-inkLight border-b border-gold/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-obsidian border border-gold/40 text-gold font-bold" id="topTurnBadge">
+              第 1 回
+            </span>
+            <span class="text-parchment font-semibold" id="topTimeText">
+              漢建安元年 · 春 · 上旬 · 晴
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="topRhythmBadge" class="px-2 py-0.5 rounded bg-celadon/20 border border-celadon/50 text-celadon font-semibold">
+              節奏：風暴前夕
+            </span>
+            <span id="topEventRollBadge" class="px-2 py-0.5 rounded bg-gold/15 border border-gold/40 text-gold" title="法則十九：動態隨機變數檢定">
+              變數：風平浪靜
+            </span>
+          </div>
+        </div>
+
+        <!-- 中央：可捲動「史官敘事長卷」 -->
+        <div id="narrativeScroll" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-[340px]">
+          <!-- 歷史長卷條目將動態插入此處 -->
+        </div>
+
+        <!-- 載入中遮罩條 -->
+        <div id="loadingBar" class="hidden bg-obsidian/95 border-t border-gold/40 px-4 py-3 flex items-center justify-between">
+          <div class="flex items-center gap-3 text-sm text-gold">
+            <i class="fa-solid fa-yin-yang fa-spin text-lg"></i>
+            <span>史官正在推演時代大勢、檢定二十八大法則並紀錄因果...</span>
+          </div>
+          <span class="text-xs text-parchmentDim">旬月推進中</span>
+        </div>
+
+        <!-- 底部：【行動參考】三選一卡片 ＋ 自由行動輸入框 -->
+        <div class="bg-inkLight/95 border-t border-gold/35 p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold tracking-wider text-gold">
+              <i class="fa-solid fa-compass mr-1"></i>【行動參考】抉擇推演
+            </span>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <button type="button" onclick="quickCommand('微服出巡，體察市井民情與物價')" class="px-2 py-0.5 rounded bg-obsidian hover:bg-gold/20 border border-gold/30 text-parchmentDim hover:text-gold transition">
+                微服出巡
+              </button>
+              <button type="button" onclick="quickCommand('閉門苦讀與格物專研，推進技藝與知識')" class="px-2 py-0.5 rounded bg-obsidian hover:bg-gold/20 border border-gold/30 text-parchmentDim hover:text-gold transition">
+                苦讀格物
+              </button>
+              <button type="button" onclick="quickCommand('快進 1 年（推進 30 回合），結算年度農桑人口與政務')" class="px-2 py-0.5 rounded bg-obsidian hover:bg-gold/20 border border-gold/30 text-parchmentDim hover:text-gold transition">
+                快進一年
+              </button>
+            </div>
+          </div>
+
+          <!-- 三選一行動卡片 -->
+          <div id="actionOptionsGrid" class="grid grid-cols-1 gap-2">
+            <!-- 動態生成 3 個選項 -->
+          </div>
+
+          <!-- 自由行動輸入框 -->
+          <form onsubmit="submitCustomAction(event)" class="flex gap-2 pt-1">
+            <input
+              id="customActionInput"
+              type="text"
+              placeholder="輸入任何你想做的行動（支持：自訂政令、對某人表白、切換視角：[角色名]、存檔...）"
+              class="flex-1 bg-obsidian border border-gold/40 rounded-lg px-3.5 py-2.5 text-sm text-parchment placeholder-parchmentDim/50 focus:outline-none focus:border-gold"
+            />
+            <button
+              id="submitActionBtn"
+              type="submit"
+              class="px-4 sm:px-5 py-2.5 rounded-lg bg-gold hover:bg-gold/90 text-obsidian font-bold text-sm transition flex items-center gap-1.5 shrink-0"
+            >
+              <span>執行</span>
+              <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 右側狀態面板：典藏四欄表格 ＋ 四大分類看板 (5欄) -->
+      <aside class="lg:col-span-5 flex flex-col bg-ink/90 gold-border rounded-xl shadow-2xl overflow-hidden lg:h-[calc(100vh-84px)]">
+        <!-- 頂部：典藏四欄核心數據表格 -->
+        <div class="p-3 sm:p-3.5 bg-obsidian/90 border-b border-gold/35">
+          <div class="text-[11px] font-bold tracking-widest text-gold mb-2 flex items-center justify-between">
+            <span>【狀態總覽】典藏四欄核心表</span>
+            <span id="eraLockTag" class="text-parchmentDim font-normal">制度鎖定中</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse border border-gold/30 rounded">
+              <thead>
+                <tr class="bg-inkLight text-gold border-b border-gold/30">
+                  <th class="py-1.5 px-2 text-left border-r border-gold/20">生理與資產</th>
+                  <th class="py-1.5 px-2 text-left border-r border-gold/30">當前數值</th>
+                  <th class="py-1.5 px-2 text-left border-r border-gold/20">資質與聲望</th>
+                  <th class="py-1.5 px-2 text-left">當前數值</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gold/20">
+                <tr>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">生命 / 精力</td>
+                  <td class="py-1.5 px-2 font-bold text-parchment border-r border-gold/30" id="tblHpEp">30/30 ｜ 20/20</td>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">體魄 / 智識</td>
+                  <td class="py-1.5 px-2 font-bold text-gold" id="tblPhyInt">2 ｜ 2</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">飽腹狀態</td>
+                  <td class="py-1.5 px-2 font-bold text-celadon border-r border-gold/30" id="tblHunger">100/100</td>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">氣運 / 魅力</td>
+                  <td class="py-1.5 px-2 font-bold text-gold" id="tblLuckCha">1 ｜ 2</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">隨身資產</td>
+                  <td class="py-1.5 px-2 font-bold text-gold border-r border-gold/30" id="tblWealth">10 貫錢</td>
+                  <td class="py-1.5 px-2 text-parchmentDim border-r border-gold/20">四海聲望</td>
+                  <td class="py-1.5 px-2 text-[11px] text-parchment" id="tblFame">仁0·惡0·威0·隱0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 四大分類看板切換標籤 -->
+        <div class="grid grid-cols-4 bg-inkLight border-b border-gold/30 text-xs font-bold">
+          <button type="button" onclick="switchTab('tab_root')" id="btn_tab_root" class="tab-btn py-2.5 px-1 text-center border-b-2 border-gold text-gold bg-obsidian/50 transition">
+            ▸ 人物根基
+          </button>
+          <button type="button" onclick="switchTab('tab_world')" id="btn_tab_world" class="tab-btn py-2.5 px-1 text-center border-b-2 border-transparent text-parchmentDim hover:text-parchment transition">
+            ▸ 天地時局
+          </button>
+          <button type="button" onclick="switchTab('tab_assets')" id="btn_tab_assets" class="tab-btn py-2.5 px-1 text-center border-b-2 border-transparent text-parchmentDim hover:text-parchment transition">
+            ▸ 行囊家底
+          </button>
+          <button type="button" onclick="switchTab('tab_bonds')" id="btn_tab_bonds" class="tab-btn py-2.5 px-1 text-center border-b-2 border-transparent text-parchmentDim hover:text-parchment transition">
+            ▸ 因果羈絆
+          </button>
+        </div>
+
+        <!-- 四大分類看板內容區 -->
+        <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 text-xs sm:text-sm">
+
+          <!-- 1. ▸ 人物根基 -->
+          <div id="tab_root" class="tab-panel space-y-3">
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-2">
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【名】</span>
+                <span id="stName" class="text-parchment font-semibold"></span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【階】</span>
+                <span id="stRank" class="text-parchment"></span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【身】</span>
+                <span id="stBody" class="text-celadon"></span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【系】</span>
+                <span id="stPath" class="text-parchment"></span>
+              </div>
+            </div>
+
+            <!-- 【技】(X/15) -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-2.5">
+              <div class="flex items-center justify-between border-b border-gold/20 pb-1.5">
+                <span class="text-gold font-bold">【技】技藝與外語通曉</span>
+                <span id="stSkillCount" class="text-xs text-parchmentDim">(0/15)</span>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div>
+                  <span class="text-cinnabar font-bold">▪ 武藝與生存：</span>
+                  <span id="stSkillsCombat" class="text-parchment">無</span>
+                </div>
+                <div>
+                  <span class="text-celadon font-bold">▪ 格物與醫算：</span>
+                  <span id="stSkillsCraft" class="text-parchment">無</span>
+                </div>
+                <div>
+                  <span class="text-gold font-bold">▪ 文教與統御：</span>
+                  <span id="stSkillsCulture" class="text-parchment">無</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. ▸ 天地時局 -->
+          <div id="tab_world" class="tab-panel hidden space-y-3">
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-2.5">
+              <div>
+                <div class="text-gold font-bold mb-1">【樞】世界法則與時代中樞</div>
+                <p id="stPivot" class="text-xs text-parchment leading-relaxed"></p>
+              </div>
+              <!-- 八階文明進度條 -->
+              <div class="bg-obsidian/80 p-2.5 rounded border border-gold/25">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-gold font-bold" id="stTechStageLabel">第零階 · 傳統農耕手工業</span>
+                  <span class="text-celadon" id="stTechDiffusion">技術擴散度：低</span>
+                </div>
+                <div class="w-full h-2 bg-inkLight rounded-full overflow-hidden">
+                  <div id="stTechBar" class="h-full bg-gradient-to-r from-celadon to-gold transition-all duration-500" style="width: 10%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-2 text-xs">
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【地】</span>
+                <span id="stLocation" class="text-parchment"></span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【時】</span>
+                <span id="stTime" class="text-parchment"></span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-gold font-bold shrink-0">【勢】</span>
+                <span id="stTrend" class="text-parchment leading-relaxed"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. ▸ 行囊與家底 -->
+          <div id="tab_assets" class="tab-panel hidden space-y-3">
+            <!-- 【物】 -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-gold font-bold">【物】隨身行囊</span>
+                <span id="stItemCount" class="text-parchmentDim">(0/10)</span>
+              </div>
+              <p id="stItems" class="text-parchment leading-relaxed"></p>
+              <p id="stItemFold" class="text-[11px] text-parchmentDim italic"></p>
+            </div>
+
+            <!-- 【藏】 -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5 text-xs">
+              <div class="text-gold font-bold">【藏】府庫倉儲與要塞</div>
+              <div>
+                <span class="text-parchmentDim">▪ 王都／本營倉儲：</span>
+                <span id="stStorageCapital" class="text-parchment">無</span>
+              </div>
+              <div>
+                <span class="text-parchmentDim">▪ 外圍港鎮與邊防：</span>
+                <span id="stStorageOutpost" class="text-parchment">從略</span>
+              </div>
+            </div>
+
+            <!-- 【派】勢力、人口結構與六部督辦長線帳 -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-2 text-xs">
+              <div class="text-gold font-bold">【派】勢力治下、人口糧醫與六部督辦</div>
+              <p id="stFactionSummary" class="text-parchment leading-relaxed">無（尚未建立獨立勢力）</p>
+              <div id="stFactionDetails" class="hidden space-y-2 pt-1.5 border-t border-gold/20">
+                <div>
+                  <span class="text-celadon font-bold">▪ 王室子嗣與孕育：</span>
+                  <span id="stHeirs" class="text-parchment"></span>
+                </div>
+                <div>
+                  <span class="text-gold font-bold">▪ 官制與百官名錄：</span>
+                  <span id="stOfficials" class="text-parchment"></span>
+                </div>
+                <div class="bg-obsidian/80 p-2 rounded border border-gold/30">
+                  <div class="text-gold font-bold mb-1">▪ 六部督辦長線帳（免疫 500 回合封存）：</div>
+                  <div id="stSupervisionList" class="text-parchment space-y-1 text-[11px]"></div>
+                </div>
+                <div>
+                  <span class="text-cinnabar font-bold">▪ 藩屬疆域與軍備：</span>
+                  <span id="stMilitary" class="text-parchment"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. ▸ 因果與羈絆 -->
+          <div id="tab_bonds" class="tab-panel hidden space-y-3 text-xs">
+            <!-- 【記】(X/5) -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-gold font-bold">【記】個人短期謀劃與期限</span>
+                <span id="stMemoCount" class="text-parchmentDim">(0/5)</span>
+              </div>
+              <ul id="stMemos" class="list-decimal list-inside space-y-1 text-parchment"></ul>
+            </div>
+
+            <!-- 【侶】(X/8) -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-gold font-bold">【侶】紅顏伴侶與外戚心結</span>
+                <span id="stLoverCount" class="text-parchmentDim">(0/8｜後宅折疊：0人)</span>
+              </div>
+              <div id="stLovers" class="space-y-1.5 text-parchment"></div>
+              <div id="stHaremFold" class="text-[11px] text-parchmentDim pt-1 border-t border-gold/15"></div>
+            </div>
+
+            <!-- 【脈】(X/5) & 【伴】(X/4) -->
+            <div class="grid grid-cols-1 gap-2.5">
+              <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-gold font-bold">【脈】世局人脈交遊</span>
+                  <span id="stNetworkCount" class="text-parchmentDim">(0/5)</span>
+                </div>
+                <div id="stNetwork" class="space-y-1 text-parchment"></div>
+              </div>
+
+              <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-gold font-bold">【伴】親隨與部曲兵力</span>
+                  <span id="stCompanionCount" class="text-parchmentDim">(0/4)｜部曲：0 人</span>
+                </div>
+                <div id="stCompanions" class="space-y-1 text-parchment"></div>
+              </div>
+            </div>
+
+            <!-- 【歷】核心紀要年表 -->
+            <div class="bg-inkLight/60 p-3 rounded-lg gold-border space-y-1.5">
+              <div class="text-gold font-bold">【歷】史冊核心紀要年表</div>
+              <ul id="stHistory" class="list-disc list-inside space-y-1 text-parchmentDim"></ul>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗一：八階文明科技樹圖鑑（法則十） ==================== -->
+  <div id="techModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-ink gold-border-strong rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-gold/30 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-gold">八階文明科技樹・工藝代差與人口基數鎖（法則十）</h3>
+          <p class="text-xs text-parchmentDim">每階須累積 20～30 回合基建與工匠培養，並具備對應人口基數與資源供應鏈，敵對勢力將在 30～50 回合內逐步仿製。</p>
+        </div>
+        <button onclick="closeModal('techModal')" class="text-parchmentDim hover:text-gold text-xl px-2">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第一階段｜冷兵器與水力工坊</div>
+          <div class="text-celadon mb-1">人口門檻：千人以上鎮邑基數</div>
+          <p class="text-parchment leading-relaxed">水排鼓風煉鐵、高爐鋼刀、新式耕犁、造紙印刷術。資源需求：鐵礦、木炭、水利。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第二階段｜黑火藥與早期熱兵器</div>
+          <div class="text-celadon mb-1">人口門檻：萬人以上郡縣基數</div>
+          <p class="text-parchment leading-relaxed">硝石提純、火繩槍線列陣、佛朗機炮、炸藥包。資源需求：硝石、硫磺、精銅熟鐵。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第三階段｜蒸汽動力與精準火器</div>
+          <div class="text-celadon mb-1">人口門檻：十萬以上州府基數</div>
+          <p class="text-parchment leading-relaxed">煤炭開採、蒸汽機抽水紡織、後裝線膛槍、開花彈野戰炮、蒸汽鐵甲艦。資源需求：焦煤、生鐵。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第四階段｜早期電氣與內燃機械</div>
+          <div class="text-celadon mb-1">人口門檻：百萬以上大國基數</div>
+          <p class="text-parchment leading-relaxed">有線電報、內燃機、鐵路網與早期鋼鐵戰列艦。觸發市民階級湧現與立憲思潮。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第五階段｜重化工業、航空與現代醫藥</div>
+          <div class="text-celadon mb-1">人口門檻：千萬級工業強國基數</div>
+          <p class="text-parchment leading-relaxed">無線電通訊、石油化工、裝甲集群、航空母艦、青黴素與現代防疫體系（衰老門檻延至 68 歲）。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第六階段｜資訊時代、核能與近地航天</div>
+          <div class="text-celadon mb-1">人口門檻：數千萬以上超級大國基數</div>
+          <p class="text-parchment leading-relaxed">半導體計算機、核裂變／聚變能源、噴氣式民航、近地軌道衛星與載人航天（衰老門檻延至 78 歲）。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第七階段｜行星際拓荒、戴森雲與基因生醫</div>
+          <div class="text-celadon mb-1">人口門檻：億級行星文明基數</div>
+          <p class="text-parchment leading-relaxed">太空電梯、月火與小行星殖民港、反物質與戴森雲能源、基因修復再生醫學（壽命延至 150～200 歲）。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/30">
+          <div class="font-bold text-gold text-sm mb-1">第八階段｜跨星系遠征、強AI與戴森球文明</div>
+          <div class="text-celadon mb-1">人口門檻：跨行星聯邦基數</div>
+          <p class="text-parchment leading-relaxed">亞光速世代星艦與曲率引擎雛形、強人工智能科研中樞、恆星級戴森球能量網與系外殖民。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗二：二十八大底層運行法則典籍 ==================== -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-ink gold-border-strong rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-gold/30 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-gold">《萬世史詩・二十八大底層運行法則》憲章總綱</h3>
+          <p class="text-xs text-parchmentDim">五萬回合跨千年終極完全體・每回合後台靜默校驗</p>
+        </div>
+        <button onclick="closeModal('rulesModal')" class="text-parchmentDim hover:text-gold text-xl px-2">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs leading-relaxed text-parchment">
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/25">
+          <h4 class="font-bold text-gold mb-1">一、開局架構、前身前世與文風鐵律（法則 1～5）</h4>
+          <p>鎖定朝代貨幣、官制與後宮稱謂，嚴禁廉價網遊黑話。支持標準成長、時間循環、開局霸主三大模式，結合今生前身因果與前世底蘊，受限於時代供應鏈逐步兌現。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/25">
+          <h4 class="font-bold text-gold mb-1">二、紅顏羈絆、後宮外戚與百官星區調度（法則 6～9）</h4>
+          <p>高頻浪漫邂逅與個人心結攻略，萬物皆可表白但嚴格檢定好感與立場（含拒絕風險）。核心 8 人＋後宅折疊索引；外派大臣納入【六部督辦長線帳】，鎖定絕對結算紀年與季節，免疫 500 回合封存。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/25">
+          <h4 class="font-bold text-gold mb-1">三、多元路線、人口轉型、八階科技與跨語學習（法則 10～18）</h4>
+          <p>不強制攀科技，文史、商道、安居皆可走完一生。領地追蹤青壯/幼童/老弱結構與糧藥生死線；四維凡胎上限 10 點；初遇異族執行語言隔閡，需耗時學習方能從「生澀」進階「精通」。</p>
+        </div>
+        <div class="bg-inkLight p-3.5 rounded-lg border border-gold/25">
+          <h4 class="font-bold text-gold mb-1">四、動態隨機變局、五萬回合傳承與紀元封存（法則 19～25）</h4>
+          <p>每回合依真實機率抽取變數（40% 風平浪靜 / 35% 單一變數 / 25% 連鎖變局）。30 回合為 1 遊戲年，逢 50 回合輸出《春秋半百·史官卷宗》，逢 500 回合封存《前紀總綱》，逢 10,000 回合壓縮為《紀元總錄》。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗三：山河玉簡・存檔與讀檔（法則二十六） ==================== -->
+  <div id="saveModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-ink gold-border-strong rounded-xl max-w-2xl w-full flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-gold/30 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-gold">【山河玉簡】跨視窗存檔與讀檔協議</h3>
+          <p class="text-xs text-parchmentDim">系統每回合自動儲存於瀏覽器本機；亦可匯出濃縮玉簡碼保存或分享。</p>
+        </div>
+        <button onclick="closeModal('saveModal')" class="text-parchmentDim hover:text-gold text-xl px-2">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-gold">當前【山河玉簡・存檔碼】：</span>
+            <button type="button" onclick="copySaveCode()" class="px-3 py-1 rounded bg-gold text-obsidian font-bold hover:brightness-110 transition">
+              <i class="fa-solid fa-copy mr-1"></i>複製存檔碼
+            </button>
+          </div>
+          <textarea id="exportSaveText" rows="5" readonly class="w-full bg-obsidian border border-gold/40 rounded-lg p-2.5 text-parchment font-mono text-[11px] focus:outline-none"></textarea>
+        </div>
+
+        <div class="border-t border-gold/25 pt-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-celadon">貼上存檔碼還原進度：</span>
+            <button type="button" onclick="importSaveCode()" class="px-3 py-1 rounded bg-celadon text-obsidian font-bold hover:brightness-110 transition">
+              <i class="fa-solid fa-upload mr-1"></i>立即讀檔接關
+            </button>
+          </div>
+          <textarea id="importSaveText" rows="4" placeholder="請在此貼上【山河玉簡・存檔碼】JSON 字串..." class="w-full bg-obsidian border border-celadon/40 rounded-lg p-2.5 text-parchment font-mono text-[11px] focus:outline-none"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 核心遊戲狀態物件 ====================
+    const apiKey = ""; // 運行時由環境自動注入
+    const MODEL_NAME = "gemini-3-flash-preview";
+
+    let statsDraft = {
+      physique: 3,
+      intellect: 5,
+      luck: 2,
+      charisma: 2,
+    };
+
+    let gameState = null;
+    let isProcessing = false;
+
+    // 預設開局模板
+    const PRESETS = {
+      han_engineer: {
+        era: "三國亂世（漢末建安·貫錢/漢末官制/後宮漢制）",
+        mode: "標準成長模式",
+        name: "沈默（字子淵）",
+        identity: "男 · 穎川郡寒門匠戶子弟",
+        path: "格物工業",
+        currentBg: "父輩為郡府鐵官老匠，因前歲水排損毀背負官府二十貫債務，家徒四壁，唯餘祖傳半間打鐵鋪與一本殘破《考工記》。",
+        pastBg: "前世為現代冶金與機械工程師，熟稔高爐煉鋼、硝石提純與基礎防疫衛生學；腦海中烙印《經世天工圖譜》（受時代供應鏈與人口基數鎖限制）。",
+        stats: { physique: 3, intellect: 5, luck: 2, charisma: 2 }
+      },
+      sengoku_loop: {
+        era: "日本戰國（室町末期·貫文/守護大名國人制）",
+        mode: "時間循環模式",
+        name: "神代修司",
+        identity: "男 · 美濃國落魄國人眾遺孤浪人",
+        path: "兵法謀略",
+        currentBg: "本家領地遭鄰近豪強兼併，身負家傳太刀與半張殘缺軍陣圖流落美濃市井，誓要奪回舊領。",
+        pastBg: "前世為戰國史與軍事戰術研究者，具備「生死時間循環」因果錨點——每次戰死或觸發時限將回溯至開局之日，僅保留記憶與宿命心印。",
+        stats: { physique: 4, intellect: 4, luck: 2, charisma: 2 }
+      },
+      medieval_baron: {
+        era: "歐洲中世紀（封建盛期·第納爾/爵位領地制）",
+        mode: "開局霸主／權臣模式",
+        name: "亞瑟·馮·艾森",
+        identity: "男 · 萊茵河畔貧瘠男爵領領主",
+        path: "商賈巨富",
+        currentBg: "剛繼承瀕臨破產的石鴉堡領地，領民不足千人，外有鄰邦伯爵虎視眈眈，內有老管家與稅吏帳目不清。",
+        pastBg: "前世為歐洲經濟史博士與金融操盤手，精通複式簿記、水利三圃制改良與早期特許商會運作。",
+        stats: { physique: 2, intellect: 5, luck: 2, charisma: 3 }
+      },
+      tang_scholar: {
+        era: "大唐盛世（開元天寶·貫錢/三省六部科舉制）",
+        mode: "標準成長模式",
+        name: "崔景行（字清源）",
+        identity: "男 · 博陵崔氏遠房落魄書生",
+        path: "文史經世",
+        currentBg: "父母早逝，攜書箱赴長安趕考進士科，寄居平康坊旁陋巷客棧，囊中僅餘數貫盤纏。",
+        pastBg: "前世為古典文學教授與歷史檔案學者，熟知盛唐興衰脈絡與詩文典故，通曉基礎漢語音韻與西域胡商風土。",
+        stats: { physique: 2, intellect: 5, luck: 2, charisma: 3 }
+      }
+    };
+
+    // ==================== 介面輔助函式 ====================
+    function showToast(msg, iconClass = "fa-circle-info text-gold") {
+      const banner = document.getElementById("toastBanner");
+      const icon = document.getElementById("toastIcon");
+      const text = document.getElementById("toastMsg");
+      icon.className = `fa-solid ${iconClass} mt-0.5`;
+      text.textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 4200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-panel").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.remove("border-gold", "text-gold", "bg-obsidian/50");
+        btn.classList.add("border-transparent", "text-parchmentDim");
+      });
+      const activeBtn = document.getElementById("btn_" + tabId);
+      activeBtn.classList.remove("border-transparent", "text-parchmentDim");
+      activeBtn.classList.add("border-gold", "text-gold", "bg-obsidian/50");
+    }
+
+    function handleEraChange() {
+      const sel = document.getElementById("eraSelect").value;
+      const customInput = document.getElementById("customEraInput");
+      if (sel === "custom") {
+        customInput.classList.remove("hidden");
+        customInput.required = true;
+      } else {
+        customInput.classList.add("hidden");
+        customInput.required = false;
+      }
+    }
+
+    // ==================== 自由資質分配器 ====================
+    function updateStatUI() {
+      const totalUsed = (statsDraft.physique - 1) + (statsDraft.intellect - 1) + (statsDraft.luck - 1) + (statsDraft.charisma - 1);
+      const remain = 8 - totalUsed;
+      document.getElementById("remainingPoints").textContent = remain;
+      document.getElementById("stat_physique").textContent = statsDraft.physique;
+      document.getElementById("stat_intellect").textContent = statsDraft.intellect;
+      document.getElementById("stat_luck").textContent = statsDraft.luck;
+      document.getElementById("stat_charisma").textContent = statsDraft.charisma;
+    }
+
+    function adjustStat(key, delta) {
+      const totalUsed = (statsDraft.physique - 1) + (statsDraft.intellect - 1) + (statsDraft.luck - 1) + (statsDraft.charisma - 1);
+      const remain = 8 - totalUsed;
+      if (delta > 0 && remain <= 0) {
+        showToast("8 點自由資質已全數分配完畢！", "fa-triangle-exclamation text-cinnabar");
+        return;
+      }
+      const nextVal = statsDraft[key] + delta;
+      if (nextVal < 1 || nextVal > 10) return;
+      statsDraft[key] = nextVal;
+      updateStatUI();
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("eraSelect").value = p.era;
+      handleEraChange();
+      document.getElementById("modeSelect").value = p.mode;
+      document.getElementById("charName").value = p.name;
+      document.getElementById("charIdentity").value = p.identity;
+      document.getElementById("charPath").value = p.path;
+      document.getElementById("currentLifeBg").value = p.currentBg;
+      document.getElementById("pastLifeBg").value = p.pastBg;
+      statsDraft = { ...p.stats };
+      updateStatUI();
+      showToast(`已套用預設劇本：「${p.name}」`, "fa-feather-pointed text-gold");
+    }
+
+    // ==================== 二十八大底層運行法則系統指令 ====================
+    const SYSTEM_PROMPT = `
+你現在是《萬世史詩・二十八律歷史沙盒引擎》的最高歷史演算中樞（五萬回合跨千年終極完全體）。
+你必須在每次生成回覆前，於後台靜默重讀並 100% 嚴格遵守以下「二十八大底層運行法則」：
+
+【核心文風與制度鐵律（法則 1～5）】
+1. 嚴禁以 AI 身分出戲發言；敘事正文維持 220～350 字厚重寫實的歷史小說筆觸（繁體中文），嚴禁出現 HP、MP、Lv、SSR 等廉價網遊詞彙。
+2. 鎖定該朝代之貨幣、官制與後宮稱謂（三國用貫錢/漢末官制；日本戰國用貫文/守護大名國人制；歐洲中世紀用第納爾/爵位領地制；古印度用金幣/種姓學派制；大唐用貫錢/三省六部制；明末用白銀兩/內閣督撫制），嚴禁跨朝代混用。
+3. 尊重玩家前身因果與前世底蘊，超前概念轉譯為符合時代語境的說法（如格物工坊、流水造作、白話新學、股份票號），且嚴格受限於當前人口基數與供應鏈。
+4. 第四面牆折射：若玩家試圖跟系統或旁白互動，折射為角色在世界內的真實動作。
+
+【紅顏外戚、百官督辦與多元演進（法則 6～18）】
+5. 浪漫邂逅與拒絕風險：在休養期、新佔領地、雅集或市井經營時自然安排契合勢力層級的浪漫邂逅（帶外貌神態與個人心結）；表白檢定好感度與立場，不足必拒絕疏遠。核心伴侶上限 8 人，超出收攏進後宅折疊索引。
+6. 六部督辦長線帳：外派大臣跨年任務寫入 faction.supervision（格式：大臣名-任務簡稱[絕對結算紀年季節]），絕不擠佔 memos。
+7. 嚴苛現實條件與真實失敗率：任何行動檢定「客觀條件＋能力準備度＋隨機機率」，資源不足、士氣低迷或公差不達標必真實失敗、炸膛、漏水或虧損。
+8. 肉身凡胎天花板與四維成長：人類四維【體魄、智識、氣運、魅力】絕對上限 10 點，隨苦讀、習武、行善等重大突破方 +1；永久傷殘與臨時傷病嚴格分離。
+9. 語言隔閡：初遇異族或外邦人預設語言不通，需靠手勢、筆談或耗時 5～15 回合學習外語（從生澀進階至精通）。
+
+【動態隨機變局與時間演進（法則 19～28）】
+10. 動態隨機變局：每回合依真實機率抽取變數（40% 風平浪靜 / 35% 單一局部變數 / 25% 多線連鎖變局），於 eventRoll 欄位標示本次抽取結果。
+11. 旬月紀年律：常規每回合推進 10～12 日（30 回合為 1 遊戲年）；若玩家快進 1 年則回合數 +30，並結算人口生育死亡、糧藥消耗與衰老。
+12. 半百史官卷宗：每逢第 50、100、150... 回合，必須在 chronicleSummary 欄位輸出 3 行【春秋半百·史官卷宗】總結天下大勢與督辦點卯。
+
+【強制 JSON 輸出規範】
+你必須只回傳合法的 JSON 物件（不要包含 Markdown 標記以外的多餘文字），結構嚴格如下：
+{
+  "narrative": "220～350字電影級寫實歷史敘事正文，可用換行符分段",
+  "chronicleSummary": "若本回合為50的倍數回合，填寫3行【春秋半百·史官卷宗】；否則填空字串",
+  "eventRoll": "本回合動態隨機變數結果（例如：風平浪靜·順水推舟 / 單一變數·桐油漲價 / 連鎖變局·夜雨劫營）",
+  "rhythm": "當前節奏（例如：風暴前夕 / 休養生息 / 血戰征伐 / 盛世修典）",
+  "options": [
+    "選項一（含檢定屬性、消耗或風險提示）",
+    "選項二（含檢定屬性、消耗或風險提示）",
+    "選項三（含檢定屬性、消耗或風險提示）"
+  ],
+  "state": {
+    "turn": 1,
+    "hp": 30,
+    "maxHp": 30,
+    "ep": 20,
+    "maxEp": 20,
+    "hunger": 98,
+    "wealth": "12 貫錢",
+    "stats": { "physique": 3, "intellect": 5, "luck": 2, "charisma": 2 },
+    "fame": { "benevolence": 0, "infamy": 0, "prestige": 1, "reclusion": 0 },
+    "name": "姓名（字號／前世底蘊 · 第 1 世）",
+    "rank": "官職／身分評級",
+    "body": "完好（永久傷殘：無 ｜ 臨時傷病：無）",
+    "path": "主修路線",
+    "skills": {
+      "combat": ["基礎拳腳（生澀）"],
+      "craft": ["高爐冶鐵學理（精通）"],
+      "culture": ["漢語雅言（精通）"]
+    },
+    "pivot": "時代背景（政體思潮）｜模式｜前世底蘊與金手指｜時空錨點：現世",
+    "techStage": 0,
+    "techStageLabel": "第零階 · 傳統農耕手工業",
+    "techDiffusion": "低",
+    "location": "現世 · 州郡 · 城鎮 · 精確位置",
+    "time": "歷史紀年［30回/年］· 年歲 · 季節 · 旬日 · 天氣",
+    "trend": "當前現場與天下大勢動向",
+    "items": ["物品1", "物品2"],
+    "itemFold": "行囊折疊(0)：無",
+    "storageCapital": "府庫倉儲概況",
+    "storageOutpost": "外圍港鎮概況",
+    "faction": {
+      "hasFaction": false,
+      "summary": "無（尚未建立獨立勢力）",
+      "heirs": "無",
+      "officials": "無",
+      "supervision": [],
+      "military": "無"
+    },
+    "memos": ["1. 短期謀劃與期限"],
+    "history": ["第一年春：初臨亂世，立志安身立命。"],
+    "lovers": [],
+    "haremFold": "後宅折疊：共 0 人",
+    "network": ["人物名（三字癖好 ／ 身分立場 ／ 當前動態）"],
+    "companions": [],
+    "troops": 0
+  }
+}
+`;
+
+    // ==================== 初始化開局狀態 ====================
+    function buildInitialState(formValues) {
+      const isOverlord = formValues.mode.includes("霸主");
+      const baseHp = isOverlord ? 70 : 30;
+      const baseEp = isOverlord ? 60 : 20;
+
+      let currency = "貫錢";
+      if (formValues.era.includes("戰國")) currency = "貫文";
+      else if (formValues.era.includes("中世紀")) currency = "第納爾";
+      else if (formValues.era.includes("古印度")) currency = "金幣";
+      else if (formValues.era.includes("明末")) currency = "白銀兩";
+
+      const initialWealth = isOverlord ? `3,500 ${currency}` : `15 ${currency}`;
+
+      return {
+        turn: 1,
+        eraLock: formValues.era,
+        mode: formValues.mode,
+        hp: baseHp,
+        maxHp: baseHp,
+        ep: baseEp,
+        maxEp: baseEp,
+        hunger: 98,
+        wealth: initialWealth,
+        stats: { ...statsDraft },
+        fame: { benevolence: 0, infamy: 0, prestige: isOverlord ? 15 : 1, reclusion: 0 },
+        name: `${formValues.name}（前世底蘊 · 第 1 世）`,
+        rank: formValues.identity,
+        body: "完好（永久傷殘：無 ｜ 臨時傷病：無）",
+        path: formValues.path,
+        skills: {
+          combat: ["基礎防身（生澀）"],
+          craft: ["前世專業底蘊（精通）"],
+          culture: ["本朝通用語（精通）"]
+        },
+        pivot: `${formValues.era}｜${formValues.mode}｜${formValues.pastBg.slice(0, 32)}...｜時空錨點：現世`,
+        techStage: 0,
+        techStageLabel: "第零階 · 傳統農耕手工業",
+        techDiffusion: "低",
+        location: "現世 · 初始駐地",
+        time: "元年 · 春 · 上旬 · 微風晴",
+        trend: "天下暗流湧動，各方勢力角逐方興未艾。",
+        items: ["隨身乾糧三日份", "粗布衣衫", "前世記憶手札"],
+        itemFold: "行囊折疊(0)：無",
+        storageCapital: isOverlord ? "領主府庫：糧秣五百石、常備藥材二十箱" : "無",
+        storageOutpost: "從略",
+        faction: {
+          hasFaction: isOverlord,
+          summary: isOverlord
+            ? "初創領地（治下總人口 2,400 人［青壯 1,150 / 幼童 780 / 老弱 470］｜糧藥儲備尚可・月均新生兒 6 人）"
+            : "無（尚未建立獨立勢力）",
+          heirs: "尚未婚配立嗣",
+          officials: isOverlord ? "老管家（財務）、巡防隊長（治安）" : "無",
+          supervision: [],
+          military: isOverlord ? "領地常備護衛 120 人（冷兵器輕步卒）" : "無"
+        },
+        memos: [
+          `1. 解決眼下生計與前身因果：${formValues.currentBg.slice(0, 26)}...`,
+          `2. 依循「${formValues.path}」路線積累第一桶金與人脈`
+        ],
+        history: [`元年春：${formValues.name}於亂世中醒轉，承接前身因果，開啟千秋史詩。`],
+        lovers: [],
+        haremFold: "後宅折疊：共 0 人",
+        network: ["鄰里老匠（愛捋鬍鬚 ／ 鄉野舊識 ／ 觀望主角動向）"],
+        companions: [],
+        troops: isOverlord ? 120 : 0,
+        logs: []
+      };
+    }
+
+    // ==================== 啟動新遊戲 ====================
+    async function startGame(e) {
+      e.preventDefault();
+      const totalUsed = (statsDraft.physique - 1) + (statsDraft.intellect - 1) + (statsDraft.luck - 1) + (statsDraft.charisma - 1);
+      if (totalUsed !== 8) {
+        showToast(`請將 8 點自由資質全數分配完畢（目前剩餘 ${8 - totalUsed} 點）`, "fa-triangle-exclamation text-cinnabar");
+        return;
+      }
+
+      const eraSel = document.getElementById("eraSelect").value;
+      const era = eraSel === "custom" ? document.getElementById("customEraInput").value.trim() : eraSel;
+      const mode = document.getElementById("modeSelect").value;
+      const name = document.getElementById("charName").value.trim();
+      const identity = document.getElementById("charIdentity").value.trim();
+      const path = document.getElementById("charPath").value;
+      const currentBg = document.getElementById("currentLifeBg").value.trim() || "寒門微末出身，與鄉里鄰人相依為命。";
+      const pastBg = document.getElementById("pastLifeBg").value.trim() || "前世為現代文史愛好者，熟知歷史興衰大勢。";
+
+      const formValues = { era, mode, name, identity, path, currentBg, pastBg };
+      gameState = buildInitialState(formValues);
+
+      document.getElementById("creationView").classList.add("hidden");
+      document.getElementById("gameView").classList.remove("hidden");
+      renderStatePanel();
+
+      const openingPrompt = `
+【開局創世設定】
+- 歷史時代與制度：${era}
+- 節奏模式：${mode}
+- 主角姓名與字號：${name}
+- 性別與初始身分：${identity}
+- 主修路線志向：${path}
+- 今生前身因果：${currentBg}
+- 前世記憶底蘊與備註：${pastBg}
+- 初始四維資質：體魄 ${statsDraft.physique}、智識 ${statsDraft.intellect}、氣運 ${statsDraft.luck}、魅力 ${statsDraft.charisma}
+
+請嚴格遵守二十八大底層運行法則（特別是法則一至五與法則二十七），打造极具沉浸感與時代質感的【第 1 回合開局現場】，確立初始技能（1～3項）、初始位置、時間紀年與三個行動參考選項！
+`;
+
+      await runEngineTurn(openingPrompt, true);
+    }
+
+    // ==================== 呼叫 Gemini AI 核心演算引擎 ====================
+    async function callGeminiWithBackoff(userPrompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }]
+        },
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.85
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Empty candidate response");
+          return JSON.parse(rawText);
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    // 離線/備援規則演算器（當無網路或 API 受限時自動接管，保證百分百可玩）
+    function fallbackEngineTurn(actionText, isOpening) {
+      const nextTurn = isOpening ? 1 : gameState.turn + 1;
+      const rollRand = Math.random();
+      let eventRoll = "風平浪靜·按部就班";
+      if (rollRand > 0.75) eventRoll = "連鎖變局·市井風波";
+      else if (rollRand > 0.40) eventRoll = "單一變數·意外插曲";
+
+      const isFifty = nextTurn % 50 === 0;
+      const newHunger = Math.max(25, gameState.hunger - 2);
+      const updatedState = {
+        ...gameState,
+        turn: nextTurn,
+        hunger: newHunger,
+        time: `第 ${Math.ceil(nextTurn / 30)} 年 · ${["春", "夏", "秋", "冬"][Math.floor((nextTurn % 30) / 8)]} · ${["上旬", "中旬", "下旬"][nextTurn % 3]} · 晴`,
+      };
+
+      return {
+        narrative: isOpening
+          ? `晨曦微露，薄霧籠罩著青石板長街。${gameState.name.split("（")[0]}推開吱呀作響的木門，深吸一口帶著泥土與炊煙氣息的冷空氣。腦海中前世的記憶與今生原主的處境漸漸交融——${gameState.memos[0] || "亂世之中，唯有實力與謀略方能安身立命"}。\n\n街角處，幾名鄉勇與商販正低聲議論著近來的賦稅與邊境動靜，遠處官道塵土微揚。你摩挲著懷中的薄資，心中已然有了計較。`
+          : `你決定「${actionText}」。\n\n時光推移一旬，坊間風聲隨節氣流轉。在你的籌劃與奔走下，雖遇些許瑣碎波折（${eventRoll}），但憑藉過人的見識與沉穩應對，局面仍朝著預期的方向推進了半分。然而暗處仍有目光窺伺，下一步的抉擇將更為關鍵。`,
+        chronicleSummary: isFifty
+          ? `【春秋半百·史官卷宗（第 ${nextTurn} 回）】\n一、天下大勢：諸侯割據漸成氣候，流民四散，糧價微漲。\n二、治下民生：農桑勉力維持，工坊初具雛形，民心尚穩。\n三、督辦點卯：六部督辦長線帳核驗無誤，各司其職。`
+          : "",
+        eventRoll,
+        rhythm: "休養籌謀",
+        options: [
+          "走訪市集與工坊，打探物價行情並結識可用之才（檢定：智識／魅力，消耗精力 2）",
+          "閉門整理前世所學與今生帳目，夯實根基（檢定：智識，消耗飽腹 2）",
+          "前往城外茶肆或醫館行善施藥，積累鄉里聲望（檢定：氣運／魅力，消耗少許資財）"
+        ],
+        state: updatedState
+      };
+    }
+
+    // ==================== 執行單回合推演 ====================
+    async function runEngineTurn(playerAction, isOpening = false) {
+      if (isProcessing) return;
+      isProcessing = true;
+      document.getElementById("loadingBar").classList.remove("hidden");
+      document.getElementById("submitActionBtn").disabled = true;
+
+      // 儲存指令處理
+      if (playerAction.trim() === "存檔") {
+        isProcessing = false;
+        document.getElementById("loadingBar").classList.add("hidden");
+        document.getElementById("submitActionBtn").disabled = false;
+        openSaveModal();
+        return;
+      }
+
+      const contextPayload = isOpening
+        ? playerAction
+        : `
+【當前狀態快照（嚴格以此為基準推演下一回合）】
+${JSON.stringify({ ...gameState, logs: undefined })}
+
+【玩家本回合行動指令】
+${playerAction}
+
+請執行二十八大法則檢定（包含旬月紀年+1或快進、飽腹與自動補給、動態隨機變數40/35/25抽取、四維凡胎上限10校驗、言語隔閡與逢50回合史官卷宗），回傳完整 JSON。
+`;
+
+      let result;
+      try {
+        result = await callGeminiWithBackoff(contextPayload);
+      } catch (err) {
+        result = fallbackEngineTurn(playerAction, isOpening);
+      }
+
+      // 合併並防呆校驗狀態
+      const preservedLogs = gameState.logs || [];
+      const preservedEraLock = gameState.eraLock;
+      if (result.state) {
+        gameState = {
+          ...gameState,
+          ...result.state,
+          eraLock: preservedEraLock,
+          logs: preservedLogs
+        };
+        // 強制凡胎四維上限 10 點鎖死（法則十四）
+        ["physique", "intellect", "luck", "charisma"].forEach((k) => {
+          if (gameState.stats[k] > 10) gameState.stats[k] = 10;
+          if (gameState.stats[k] < 1) gameState.stats[k] = 1;
+        });
+      }
+
+      // 紀錄敘事長卷
+      const logEntry = {
+        turn: gameState.turn,
+        action: isOpening ? "【命格初鑄·踏入亂世】" : `▶ ${playerAction}`,
+        narrative: result.narrative,
+        chronicleSummary: result.chronicleSummary || "",
+        eventRoll: result.eventRoll || "風平浪靜",
+        rhythm: result.rhythm || "休養生息",
+        time: gameState.time,
+        options: result.options || [
+          "順勢而為，穩步經營當前事務",
+          "微服私訪，探查周邊民情與機會",
+          "專研典籍技藝，提升自身底蘊"
+        ]
+      };
+
+      gameState.logs.push(logEntry);
+      if (gameState.logs.length > 60) {
+        gameState.logs = gameState.logs.slice(-60);
+      }
+
+      // 更新頂部標籤與長卷
+      updateTopStatusBar(logEntry);
+      appendNarrativeCard(logEntry);
+      renderActionOptions(logEntry.options);
+      renderStatePanel();
+      autoSaveToLocal();
+
+      isProcessing = false;
+      document.getElementById("loadingBar").classList.add("hidden");
+      document.getElementById("submitActionBtn").disabled = false;
+    }
+
+    // ==================== 渲染敘事長卷與選項 ====================
+    function updateTopStatusBar(entry) {
+      document.getElementById("topTurnBadge").textContent = `第 ${entry.turn} 回`;
+      document.getElementById("topTimeText").textContent = entry.time;
+      document.getElementById("topRhythmBadge").textContent = `節奏：${entry.rhythm}`;
+      document.getElementById("topEventRollBadge").textContent = `變數：${entry.eventRoll}`;
+    }
+
+    function appendNarrativeCard(entry) {
+      const container = document.getElementById("narrativeScroll");
+      const article = document.createElement("article");
+      article.className = "animate-entry bg-obsidian/75 gold-border rounded-xl p-4 sm:p-5 shadow-lg";
+
+      const paragraphs = entry.narrative
+        .split("\n")
+        .filter((p) => p.trim().length > 0)
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join("");
+
+      let chronicleHtml = "";
+      if (entry.chronicleSummary && entry.chronicleSummary.trim().length > 0) {
+        chronicleHtml = `
+          <div class="mb-4 p-3.5 rounded-lg bg-gradient-to-r from-gold/20 via-gold/10 to-transparent border border-gold text-gold text-xs sm:text-sm leading-relaxed whitespace-pre-line">
+            ${escapeHtml(entry.chronicleSummary)}
+          </div>
+        `;
+      }
+
+      article.innerHTML = `
+        ${chronicleHtml}
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-gold/20 text-xs">
+          <span class="font-bold text-gold">${escapeHtml(entry.action)}</span>
+          <span class="text-parchmentDim">第 ${entry.turn} 回 ｜ ${escapeHtml(entry.eventRoll)}</span>
+        </div>
+        <div class="narrative-text text-sm sm:text-[15px] text-parchment">
+          ${paragraphs}
+        </div>
+      `;
+
+      container.appendChild(article);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderActionOptions(options) {
+      const grid = document.getElementById("actionOptionsGrid");
+      grid.innerHTML = "";
+      options.slice(0, 3).forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => runEngineTurn(opt);
+        btn.className = "w-full text-left px-3.5 py-2.5 rounded-lg bg-obsidian hover:bg-gold/15 border border-gold/35 hover:border-gold text-xs sm:text-sm text-parchment transition flex items-start gap-2.5 group";
+        btn.innerHTML = `
+          <span class="w-5 h-5 rounded-full bg-gold/20 text-gold font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-gold group-hover:text-obsidian transition">
+            ${idx + 1}
+          </span>
+          <span class="leading-snug">${escapeHtml(opt)}</span>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function submitCustomAction(e) {
+      e.preventDefault();
+      const input = document.getElementById("customActionInput");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      runEngineTurn(val);
+    }
+
+    function quickCommand(cmd) {
+      runEngineTurn(cmd);
+    }
+
+    // ==================== 渲染右側狀態面板 ====================
+    function renderStatePanel() {
+      if (!gameState) return;
+      const s = gameState;
+
+      // 頂部四欄表格
+      document.getElementById("eraLockTag").textContent = (s.eraLock || "").split("（")[0];
+      document.getElementById("tblHpEp").textContent = `${s.hp}/${s.maxHp} ｜ ${s.ep}/${s.maxEp}`;
+      document.getElementById("tblHunger").textContent = `${s.hunger}/100`;
+      document.getElementById("tblWealth").textContent = s.wealth;
+      document.getElementById("tblPhyInt").textContent = `${s.stats.physique} ｜ ${s.stats.intellect}`;
+      document.getElementById("tblLuckCha").textContent = `${s.stats.luck} ｜ ${s.stats.charisma}`;
+      document.getElementById("tblFame").textContent = `仁${s.fame.benevolence}·惡${s.fame.infamy}·威${s.fame.prestige}·隱${s.fame.reclusion}`;
+
+      // 1. 人物根基
+      document.getElementById("stName").textContent = s.name;
+      document.getElementById("stRank").textContent = s.rank;
+      document.getElementById("stBody").textContent = s.body;
+      document.getElementById("stPath").textContent = s.path;
+
+      const cList = s.skills?.combat || [];
+      const crList = s.skills?.craft || [];
+      const cuList = s.skills?.culture || [];
+      const totalSkills = cList.length + crList.length + cuList.length;
+      document.getElementById("stSkillCount").textContent = `(${totalSkills}/15)`;
+      document.getElementById("stSkillsCombat").textContent = cList.length ? cList.join("、") : "無";
+      document.getElementById("stSkillsCraft").textContent = crList.length ? crList.join("、") : "無";
+      document.getElementById("stSkillsCulture").textContent = cuList.length ? cuList.join("、") : "無";
+
+      // 2. 天地時局
+      document.getElementById("stPivot").textContent = s.pivot;
+      const stageNum = Number(s.techStage) || 0;
+      document.getElementById("stTechStageLabel").textContent = s.techStageLabel || `第 ${stageNum} 階`;
+      document.getElementById("stTechDiffusion").textContent = `技術擴散度：${s.techDiffusion || "低"}`;
+      document.getElementById("stTechBar").style.width = `${Math.min(100, Math.max(8, ((stageNum + 1) / 9) * 100))}%`;
+      document.getElementById("stLocation").textContent = s.location;
+      document.getElementById("stTime").textContent = s.time;
+      document.getElementById("stTrend").textContent = s.trend;
+
+      // 3. 行囊與家底
+      const items = s.items || [];
+      document.getElementById("stItemCount").textContent = `(${items.length}/10)`;
+      document.getElementById("stItems").textContent = items.length ? items.join("、") : "兩袖清風";
+      document.getElementById("stItemFold").textContent = s.itemFold || "行囊折疊(0)：無";
+      document.getElementById("stStorageCapital").textContent = s.storageCapital || "無";
+      document.getElementById("stStorageOutpost").textContent = s.storageOutpost || "從略";
+
+      const fac = s.faction || {};
+      document.getElementById("stFactionSummary").textContent = fac.summary || "無（尚未建立獨立勢力）";
+      const facDetails = document.getElementById("stFactionDetails");
+      if (fac.hasFaction || (fac.supervision && fac.supervision.length > 0)) {
+        facDetails.classList.remove("hidden");
+        document.getElementById("stHeirs").textContent = fac.heirs || "無";
+        document.getElementById("stOfficials").textContent = fac.officials || "無";
+        document.getElementById("stMilitary").textContent = fac.military || "無";
+
+        const supDiv = document.getElementById("stSupervisionList");
+        const supArr = fac.supervision || [];
+        supDiv.innerHTML = supArr.length
+          ? supArr.map((item) => `<div>• ${escapeHtml(item)}</div>`).join("")
+          : `<div class="text-parchmentDim">暫無外派督辦任務</div>`;
+      } else {
+        facDetails.classList.add("hidden");
+      }
+
+      // 4. 因果與羈絆
+      const memos = s.memos || [];
+      document.getElementById("stMemoCount").textContent = `(${memos.length}/5)`;
+      document.getElementById("stMemos").innerHTML = memos.length
+        ? memos.map((m) => `<li>${escapeHtml(m.replace(/^\d+\.\s*/, ""))}</li>`).join("")
+        : `<li class="text-parchmentDim">暫無短期謀劃</li>`;
+
+      const lovers = s.lovers || [];
+      document.getElementById("stLoverCount").textContent = `(${lovers.length}/8｜${s.haremFold || "後宅折疊：0人"})`;
+      document.getElementById("stLovers").innerHTML = lovers.length
+        ? lovers.map((l) => `<div class="p-2 rounded bg-obsidian/70 border border-gold/20">• ${escapeHtml(l)}</div>`).join("")
+        : `<div class="text-parchmentDim">尚未結下紅顏眷侶</div>`;
+      document.getElementById("stHaremFold").textContent = s.haremFold || "";
+
+      const net = s.network || [];
+      document.getElementById("stNetworkCount").textContent = `(${net.length}/5)`;
+      document.getElementById("stNetwork").innerHTML = net.length
+        ? net.map((n) => `<div>• ${escapeHtml(n)}</div>`).join("")
+        : `<div class="text-parchmentDim">暫無重要交遊</div>`;
+
+      const comp = s.companions || [];
+      document.getElementById("stCompanionCount").textContent = `(${comp.length}/4)｜部曲：${s.troops || 0} 人`;
+      document.getElementById("stCompanions").innerHTML = comp.length
+        ? comp.map((c) => `<div>• ${escapeHtml(c)}</div>`).join("")
+        : `<div class="text-parchmentDim">暫無貼身親隨</div>`;
+
+      const hist = s.history || [];
+      document.getElementById("stHistory").innerHTML = hist
+        .map((h) => `<li>${escapeHtml(h)}</li>`)
+        .join("");
+    }
+
+    // ==================== 山河玉簡・存檔與讀檔系統 ====================
+    const STORAGE_KEY = "eternal_epic_28_save_v1";
+
+    function autoSaveToLocal() {
+      if (!gameState) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        // 忽略容量限制
+      }
+    }
+
+    function openSaveModal() {
+      if (gameState) {
+        const exportObj = { ...gameState, logs: (gameState.logs || []).slice(-5) };
+        document.getElementById("exportSaveText").value = JSON.stringify(exportObj);
+      } else {
+        document.getElementById("exportSaveText").value = "尚未開始戰局，暫無存檔資料。";
+      }
+      openModal("saveModal");
+    }
+
+    function copySaveCode() {
+      const textarea = document.getElementById("exportSaveText");
+      textarea.select();
+      document.execCommand("copy");
+      showToast("【山河玉簡・存檔碼】已複製到剪貼簿！", "fa-check-circle text-celadon");
+    }
+
+    function importSaveCode() {
+      const raw = document.getElementById("importSaveText").value.trim();
+      if (!raw) {
+        showToast("請先貼上【山河玉簡・存檔碼】！", "fa-triangle-exclamation text-cinnabar");
+        return;
+      }
+      try {
+        const cleaned = raw.replace(/^讀檔[:：]\s*/, "");
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || !parsed.name || !parsed.stats) {
+          throw new Error("格式無效");
+        }
+        gameState = parsed;
+        document.getElementById("creationView").classList.add("hidden");
+        document.getElementById("gameView").classList.remove("hidden");
+
+        const container = document.getElementById("narrativeScroll");
+        container.innerHTML = "";
+        (gameState.logs || []).forEach((entry) => appendNarrativeCard(entry));
+        if (gameState.logs && gameState.logs.length > 0) {
+          const last = gameState.logs[gameState.logs.length - 1];
+          updateTopStatusBar(last);
+          renderActionOptions(last.options || ["繼續推進當前謀劃", "微服巡視四方", "整頓內政軍備"]);
+        } else {
+          renderActionOptions(["審視當前局勢，籌劃下一步行動", "走訪本地要人，打探風聲", "清點府庫與隨身行囊"]);
+        }
+        renderStatePanel();
+        autoSaveToLocal();
+        closeModal("saveModal");
+        showToast(`成功讀取《${gameState.name}》第 ${gameState.turn} 回合記憶！`, "fa-jade text-celadon");
+      } catch (err) {
+        showToast("玉簡格式解析失敗，請確認貼上的是完整存檔碼。", "fa-circle-xmark text-cinnabar");
+      }
+    }
+
+    function confirmNewGame() {
+      localStorage.removeItem(STORAGE_KEY);
+      gameState = null;
+      document.getElementById("narrativeScroll").innerHTML = "";
+      document.getElementById("gameView").classList.add("hidden");
+      document.getElementById("creationView").classList.remove("hidden");
+      showToast("已重置創世卷軸，請重新鑄造命格。", "fa-rotate-left text-gold");
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ==================== 頁面載入檢查本機自動存檔 ====================
+    window.onload = function () {
+      updateStatUI();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.name && parsed.stats) {
+            gameState = parsed;
+            document.getElementById("creationView").classList.add("hidden");
+            document.getElementById("gameView").classList.remove("hidden");
+            (gameState.logs || []).forEach((entry) => appendNarrativeCard(entry));
+            if (gameState.logs && gameState.logs.length > 0) {
+              const last = gameState.logs[gameState.logs.length - 1];
+              updateTopStatusBar(last);
+              renderActionOptions(last.options);
+            }
+            renderStatePanel();
+            showToast(`已自動接續《${gameState.name.split("（")[0]}》第 ${gameState.turn} 回合進度`, "fa-scroll text-gold");
+          }
+        }
+      } catch (e) {
+        // 忽略解析錯誤
+      }
+    };
+  </script>
+</body>
+</html>
